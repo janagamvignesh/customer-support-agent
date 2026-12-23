@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+shop.db
+test_shop.db
+test_results.csv
+.env

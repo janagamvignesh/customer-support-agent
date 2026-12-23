@@ -1,0 +1,3 @@
+Orders are shipped within 2 days.
+Delivery takes 3 to 6 days.
+We ship only within India.
