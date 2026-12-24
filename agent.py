@@ -75,7 +75,7 @@ def act_node(state):
         name = "refund"
     elif "ticket" in text or "complaint" in text:
         name = "ticket"
-    elif any(word in text for word in ["order", "status", "track", "deliver", "where"]):
+    elif has_details or asks_status or any(word in text for word in ["track", "deliver", "where"]):
         name = "order"
     else:
         return {"tool_result": ""}
