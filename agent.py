@@ -10,7 +10,7 @@ from langgraph.graph import END, START, StateGraph
 from ollama import chat
 from sentence_transformers import SentenceTransformer
 
-from tools import check_order, create_ticket, request_refund
+from tools import check_order, create_ticket, escalate, request_refund
 
 SYSTEM = """You are a friendly customer support agent for an online shop.
 Reply in one or two short sentences.
@@ -117,7 +117,8 @@ def reply_node(state):
 
     words = set(re.findall(r"[a-z]+", state["messages"][-1]["content"].lower()))
     if not state["context"] and not (words & SMALL_TALK):
-        reply = "Sorry, I do not have information about that. I can help with orders, tickets, refunds and our shop policies."
+        ticket_id = escalate(state["messages"][-1]["content"])
+        reply = f"Sorry, I do not have information about that. I have passed your question to our support team (ticket {ticket_id})."
         return {"messages": [{"role": "assistant", "content": reply}]}
 
     system = SYSTEM

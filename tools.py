@@ -71,3 +71,16 @@ def request_refund(order_id, email, reason):
 
     connection.close()
     return message
+def escalate(question):
+    connection = sqlite3.connect(DB_PATH)
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS tickets (ticket_id INTEGER PRIMARY KEY, order_id TEXT, problem TEXT, status TEXT)"
+    )
+    cursor = connection.execute(
+        "INSERT INTO tickets (order_id, problem, status) VALUES ('', ?, 'needs_human')",
+        (question,),
+    )
+    connection.commit()
+    ticket_id = cursor.lastrowid
+    connection.close()
+    return ticket_id
