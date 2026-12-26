@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+.git/
+shop.db
+test_shop.db
+test_results.csv
+learning_steps/

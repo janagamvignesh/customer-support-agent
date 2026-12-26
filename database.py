@@ -1,9 +1,11 @@
+
+import os
 import sqlite3
 from datetime import date, timedelta
 
 today = date.today()
 
-connection = sqlite3.connect("shop.db")
+connection = sqlite3.connect(os.environ.get("SHOP_DB", "shop.db"))
 cursor = connection.cursor()
 
 cursor.execute("""

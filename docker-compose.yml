@@ -1,0 +1,43 @@
+services:
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama_models:/root/.ollama
+
+  api:
+    build: .
+    command: sh -c "python database.py && uvicorn api:api --host 0.0.0.0 --port 8000"
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - SHOP_DB=/db/shop.db
+      - MANAGER_KEY=${MANAGER_KEY:-demo-key}
+    volumes:
+      - shop_db:/db
+    ports:
+      - "8000:8000"
+    depends_on:
+      - ollama
+
+  ui:
+    build: .
+    command: streamlit run ui.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    environment:
+      - API_URL=http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+  manager:
+    build: .
+    command: streamlit run manager_ui.py --server.port 8502 --server.address 0.0.0.0 --server.headless true
+    environment:
+      - API_URL=http://api:8000
+    ports:
+      - "8502:8502"
+    depends_on:
+      - api
+
+volumes:
+  ollama_models:
+  shop_db:
