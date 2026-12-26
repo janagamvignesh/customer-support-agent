@@ -25,7 +25,10 @@ orders = [
 
 cursor.executemany("INSERT OR REPLACE INTO orders VALUES (?, ?, ?, ?, ?)", orders)
 
-reset = input("Also delete old refund requests, so refunds can be tried again? (y/n) ").strip().lower()
+try:
+    reset = input("Also delete old refund requests, so refunds can be tried again? (y/n) ").strip().lower()
+except EOFError:
+    reset = "n"
 if reset == "y":
     cursor.execute(
         "CREATE TABLE IF NOT EXISTS refunds (refund_id INTEGER PRIMARY KEY, order_id TEXT UNIQUE, reason TEXT, status TEXT)"
