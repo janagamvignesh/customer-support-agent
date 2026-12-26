@@ -10,7 +10,7 @@ from langgraph.graph import END, START, StateGraph
 from ollama import chat
 from sentence_transformers import SentenceTransformer
 
-from tools import check_order, create_ticket, escalate, request_refund
+from tools import check_order, create_ticket, escalate, refund_status, request_refund
 
 SYSTEM = """You are a friendly customer support agent for an online shop.
 Reply in one or two short sentences.
@@ -32,6 +32,7 @@ index.add(vectors)
 MIN_SCORE = 0.45
 POLICY_WORDS = ["policy", "how long", "how many", "how much", "how soon", "how do", "how can", "can i", "do you", "what", "when", "which", "who", "why"]
 STATUS_WORDS = ["status", "track", "where is"]
+REFUND_STATUS_WORDS = ["status", "update", "progress", "approved", "rejected", "pending"]
 ACTION_WORDS = ["want", "need", "request", "please", "start", "process"]
 SMALL_TALK = {"hello", "hi", "hey", "thanks", "thank", "bye", "goodbye", "morning", "evening"}
 
@@ -64,12 +65,16 @@ def act_node(state):
 
     is_question = any(word in text for word in POLICY_WORDS)
     asks_status = any(word in text for word in STATUS_WORDS)
+    asks_refund = "refund" in text or "money back" in text
+    asks_refund_status = asks_refund and any(word in text for word in REFUND_STATUS_WORDS)
     has_details = "@" in message or re.search(r"\bA\d{3}\b", message, re.IGNORECASE)
     wants_action = has_details or asks_status or any(word in text for word in ACTION_WORDS)
 
-    if is_question and "@" not in message and not asks_status:
+    if is_question and "@" not in message and not asks_status and not asks_refund_status:
         return {"tool_result": ""}
-    if "refund" in text or "money back" in text:
+    if asks_refund_status:
+        name = "refund_status"
+    elif asks_refund:
         if not wants_action:
             return {"tool_result": ""}
         name = "refund"
@@ -89,6 +94,8 @@ def act_node(state):
         result = check_order(order_id, email)
     elif name == "ticket":
         result = create_ticket(order_id, email, message)
+    elif name == "refund_status":
+        result = refund_status(order_id, email)
     else:
         result = request_refund(order_id, email, message)
 
@@ -111,6 +118,10 @@ def policy_node(state):
     return {"context": context, "sources": sources}
 
 
+def strip_source(text):
+    return re.sub(r"\s*\(Source:[^)]*\)", "", text).strip()
+
+
 def reply_node(state):
     if state["tool_result"]:
         return {"messages": [{"role": "assistant", "content": state["tool_result"]}]}
@@ -125,9 +136,10 @@ def reply_node(state):
     if state["context"]:
         system += "\nShop policy:\n" + state["context"] + "\nAnswer only from this policy."
 
-    messages = [{"role": "system", "content": system}] + state["messages"]
+    history = [{"role": m["role"], "content": strip_source(m["content"])} for m in state["messages"]]
+    messages = [{"role": "system", "content": system}] + history
     response = chat(model="qwen2.5:1.5b", messages=messages, options={"temperature": 0})
-    text = response.message.content
+    text = strip_source(response.message.content)
     if state["context"]:
         text += f"\n(Source: {state['sources']})"
     return {"messages": [{"role": "assistant", "content": text}]}

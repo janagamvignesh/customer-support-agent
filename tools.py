@@ -84,3 +84,21 @@ def escalate(question):
     ticket_id = cursor.lastrowid
     connection.close()
     return ticket_id
+def refund_status(order_id, email):
+    if check_order(order_id, email).startswith("No order"):
+        return "No order found for this ID and email."
+
+    connection = sqlite3.connect(DB_PATH)
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS refunds (refund_id INTEGER PRIMARY KEY, order_id TEXT UNIQUE, reason TEXT, status TEXT)"
+    )
+    row = connection.execute(
+        "SELECT status FROM refunds WHERE order_id = ?", (order_id,)
+    ).fetchone()
+    connection.close()
+
+    if row is None:
+        return f"No refund request found for order {order_id}."
+    if row[0] == "pending":
+        return f"Your refund request for order {order_id} is pending. It is waiting for the manager's decision."
+    return f"Your refund request for order {order_id} is {row[0]}."
