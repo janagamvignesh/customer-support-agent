@@ -1,8 +1,0 @@
-langgraph
-ollama
-faiss-cpu
-sentence-transformers
-fastapi
-uvicorn
-streamlit
-requests
